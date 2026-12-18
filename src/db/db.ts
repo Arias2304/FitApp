@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type {
-  CustomExercise, ExerciseOverride, Profile, Routine, SetRow, Settings, Workout, WorkoutExercise,
+  BodyMeasurement, CustomExercise, CustomFood, ExerciseOverride, FoodOverride, Meal, MealEntry, NutritionGoal, Profile, Routine, SetRow, Settings, Workout, WorkoutExercise,
 } from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -16,6 +16,12 @@ export class AppDB extends Dexie {
   sets!: EntityTable<SetRow, 'id'>
   profile!: EntityTable<Profile, 'id'>
   settings!: EntityTable<Settings, 'id'>
+  foods!: EntityTable<CustomFood, 'id'>
+  foodOverrides!: EntityTable<FoodOverride, 'foodId'>
+  meals!: EntityTable<Meal, 'id'>
+  mealEntries!: EntityTable<MealEntry, 'id'>
+  nutritionGoals!: EntityTable<NutritionGoal, 'id'>
+  bodyMeasurements!: EntityTable<BodyMeasurement, 'id'>
 
   constructor(name = 'gym-y-calendario') {
     super(name)
@@ -29,9 +35,16 @@ export class AppDB extends Dexie {
       profile: 'id',
       settings: 'id',
     })
-    // Fases futuras: agregar this.version(2).stores({ ... }) solo con las tablas nuevas.
-    // Dexie conserva las de la versión 1. Previstas: foods, meals, mealEntries,
-    // nutritionGoals, bodyMeasurements, activities, reminders.
+    this.version(2).stores({
+      foods: 'id',
+      foodOverrides: 'foodId',
+      meals: 'id, name',
+      mealEntries: 'id, date, foodId, updatedAt',
+      nutritionGoals: 'id',
+      bodyMeasurements: 'id',
+    })
+    // Fases futuras: agregar this.version(3).stores({ ... }) solo con las tablas nuevas.
+    // Dexie conserva las anteriores. Previstas: activities, reminders.
     // Al agregarlas, incluirlas también en db/backup.ts.
   }
 }

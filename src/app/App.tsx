@@ -15,6 +15,14 @@ import { HistoryPage } from '../features/gym/HistoryPage'
 import { RoutineEditor } from '../features/gym/RoutineEditor'
 import { WorkoutDetail } from '../features/gym/WorkoutDetail'
 import { EditWorkout, LiveWorkout } from '../features/gym/WorkoutEditor'
+import { AddFoodPage } from '../features/food/AddFoodPage'
+import { CustomFoodForm } from '../features/food/CustomFoodForm'
+import { DiaryPage } from '../features/food/DiaryPage'
+import { FoodLayout } from '../features/food/foods'
+import { GoalPage } from '../features/food/GoalPage'
+import { MealEditor } from '../features/food/MealEditor'
+import { MyFoodsPage } from '../features/food/MyFoodsPage'
+import { WeekPage } from '../features/food/WeekPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { SoonPage } from '../features/soon/SoonPage'
 import { CatalogContext } from './catalog'
@@ -63,7 +71,15 @@ export function App() {
           <Route path="/gym/historial" element={<HistoryPage />} />
           <Route path="/gym/historial/:id" element={<WorkoutDetail />} />
           <Route path="/gym/historial/:id/editar" element={<EditWorkout />} />
-          <Route path="/alimentacion" element={<SoonPage icon="food" title="Alimentación" text="Diario de comidas, calorías y macros." />} />
+          <Route path="/alimentacion" element={<FoodLayout />}>
+            <Route index element={<DiaryPage />} />
+            <Route path="agregar" element={<AddFoodPage />} />
+            <Route path="mis-alimentos" element={<MyFoodsPage />} />
+            <Route path="alimentos/:id" element={<CustomFoodForm />} />
+            <Route path="comidas/:id" element={<MealEditor />} />
+            <Route path="meta" element={<GoalPage />} />
+            <Route path="semana" element={<WeekPage />} />
+          </Route>
           <Route path="/medidas" element={<SoonPage icon="body" title="Medidas" text="Peso y medidas corporales con gráficas." />} />
           <Route path="/agenda" element={<SoonPage icon="agenda" title="Agenda" text="Actividades y recordatorios por día, semana y mes." />} />
           <Route path="/ajustes" element={<SettingsPage />} />

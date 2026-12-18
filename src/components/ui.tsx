@@ -25,6 +25,14 @@ export const GymTabs = () => (
   </nav>
 )
 
+export const FoodTabs = () => (
+  <nav className="segments" aria-label="Alimentación">
+    <NavLink to="/alimentacion" end>Diario</NavLink>
+    <NavLink to="/alimentacion/mis-alimentos" end>Mis alimentos</NavLink>
+    <NavLink to="/alimentacion/semana" end>Semana</NavLink>
+  </nav>
+)
+
 export function Sheet({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   useBackClose(true, onClose)

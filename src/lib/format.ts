@@ -32,4 +32,14 @@ export function weekStart(now: number): number {
   const d = new Date(now)
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime()
 }
+/** Día local como AAAA-MM-DD */
+export const isoDay = (t: number | Date = new Date()) => {
+  const d = new Date(t)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+export const dayDate = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d) }
+export const addDays = (iso: string, n: number) => { const d = dayDate(iso); d.setDate(d.getDate() + n); return isoDay(d) }
+/** Número escrito con coma o punto; undefined si está vacío o no es válido */
+export const parseNum = (s: string): number | undefined => (/^\s*\d+([.,]\d*)?\s*$|^\s*[.,]\d+\s*$/.test(s) ? Number(s.trim().replace(',', '.')) : undefined)
+export const numText = (n?: number) => (n == null ? '' : String(Math.round(n * 100) / 100).replace('.', ','))
 export const plural = (n: number, one: string, many: string) => `${fmtNum(n)} ${n === 1 ? one : many}`

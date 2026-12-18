@@ -42,6 +42,36 @@ export interface SetRow extends SetValues {
   /** Solo existe si la serie está hecha; así el índice contiene únicamente series hechas */
   completedAt?: number
 }
+export interface Nutrients {
+  kcal: number; protein: number; fat: number; carbs: number
+  /** Si faltan, la fuente no los publica: nunca se toman como cero */
+  fiber?: number; sugar?: number; satFat?: number; sodium?: number
+}
+export type Slot = 'breakfast' | 'lunch' | 'dinner' | 'snack'
+export interface FoodUnit { name: string; grams: number }
+/** Alimento propio. Los valores son por 100 g (o 100 ml). */
+export interface CustomFood {
+  id: string; name: string; brand: string; base: 'g' | 'ml'; per: Nutrients; units: FoodUnit[]
+  archived: boolean; updatedAt: number
+}
+export interface FoodOverride { foodId: string; nameEs?: string; favorite?: boolean; updatedAt: number }
+/** Cantidad de un alimento, con sus valores por 100 g de ese momento */
+export interface Amount {
+  foodId: string; name: string; per: Nutrients; base: 'g' | 'ml'
+  qty: number; unit: string; grams: number
+}
+export interface Meal { id: string; name: string; items: Amount[]; updatedAt: number }
+/** date es el día local, AAAA-MM-DD */
+export interface MealEntry extends Amount { id: string; date: string; slot: Slot; createdAt: number; updatedAt: number }
+export type Activity = 'sedentary' | 'light' | 'moderate' | 'high' | 'extreme'
+export type Aim = 'lose' | 'keep' | 'gain'
+/** Rige desde su fecha (que es también el id) hasta la siguiente meta */
+export interface NutritionGoal {
+  id: string; kcal: number; protein: number; fat: number; carbs: number
+  activity?: Activity; aim?: Aim; adjust?: number; updatedAt: number
+}
+/** Una fila por día; el id es la fecha */
+export interface BodyMeasurement { id: string; weightKg?: number; updatedAt: number }
 export interface Profile { id: 'me'; sex?: 'male' | 'female'; birthDate?: string; heightCm?: number; updatedAt: number }
 export interface Settings {
   id: 'app'; restSec: number; autoRest: boolean; sound: boolean; vibrate: boolean

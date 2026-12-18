@@ -1,10 +1,13 @@
 import type { Exercise } from '../data/catalog'
 import { SET_TYPES } from '../data/labels'
+import { NUTRIENTS, scale, SLOTS } from '../lib/nutrition'
 import { db } from './db'
 
-export const FORMAT = 1
+/** 1: Gym. 2: agrega Alimentación. */
+export const FORMAT = 2
 const APP = 'gym-y-calendario'
-const TABLES = ['customExercises', 'exerciseOverrides', 'routines', 'workouts', 'workoutExercises', 'sets', 'profile', 'settings'] as const
+const TABLES = ['customExercises', 'exerciseOverrides', 'routines', 'workouts', 'workoutExercises', 'sets', 'profile', 'settings',
+  'foods', 'foodOverrides', 'meals', 'mealEntries', 'nutritionGoals', 'bodyMeasurements'] as const
 type TableName = (typeof TABLES)[number]
 type Row = Record<string, unknown>
 export interface Backup { app: string; format: number; exportedAt: string; tables: Record<TableName, Row[]> }
@@ -23,6 +26,12 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 const optNum = (v: unknown) => v == null || num(v)
 const list = (v: unknown) => Array.isArray(v)
 const setOk = (s: Row) => Object.hasOwn(SET_TYPES, String(s?.type)) && optNum(s.kg) && optNum(s.reps) && optNum(s.sec)
+const macrosOk = (v: unknown) => {
+  const n = v as Row | undefined
+  return !!n && [n.kcal, n.protein, n.fat, n.carbs].every((x) => num(x) && x >= 0) && [n.fiber, n.sugar, n.satFat, n.sodium].every(optNum)
+}
+const amountOk = (a: Row) => !!a && str(a.foodId) && typeof a.name === 'string' && macrosOk(a.per) && num(a.qty) && str(a.unit) && num(a.grams)
+const isDay = (v: unknown) => str(v) && /^\d{4}-\d\d-\d\d$/.test(v)
 const CHECK: Record<TableName, (r: Row) => boolean> = {
   customExercises: (r) => str(r.id) && str(r.name) && list(r.primaryMuscles) && list(r.secondaryMuscles) && list(r.instructions) && str(r.track),
   exerciseOverrides: (r) => str(r.exerciseId),
@@ -33,6 +42,12 @@ const CHECK: Record<TableName, (r: Row) => boolean> = {
   sets: (r) => str(r.id) && str(r.workoutId) && str(r.workoutExerciseId) && str(r.exerciseId) && num(r.order) && optNum(r.completedAt) && setOk(r),
   profile: (r) => r.id === 'me',
   settings: (r) => r.id === 'app',
+  foods: (r) => str(r.id) && str(r.name) && macrosOk(r.per) && list(r.units) && (r.units as Row[]).every((u) => str(u?.name) && num(u.grams)),
+  foodOverrides: (r) => str(r.foodId),
+  meals: (r) => str(r.id) && str(r.name) && list(r.items) && (r.items as Row[]).every(amountOk),
+  mealEntries: (r) => str(r.id) && isDay(r.date) && Object.hasOwn(SLOTS, String(r.slot)) && amountOk(r),
+  nutritionGoals: (r) => isDay(r.id) && macrosOk(r),
+  bodyMeasurements: (r) => isDay(r.id) && optNum(r.weightKg),
 }
 
 /** Revisa la copia entera antes de tocar los datos. */
@@ -68,7 +83,8 @@ export const replaceAll = (b: Backup) =>
 export const mergeAll = (b: Backup) =>
   db.transaction('rw', db.tables, async () => {
     const time = (r?: Row) => (num(r?.updatedAt) ? r.updatedAt : 0)
-    for (const [t, key] of [['customExercises', 'id'], ['exerciseOverrides', 'exerciseId'], ['routines', 'id'], ['profile', 'id']] as const) {
+    for (const [t, key] of [['customExercises', 'id'], ['exerciseOverrides', 'exerciseId'], ['routines', 'id'], ['profile', 'id'],
+      ['foods', 'id'], ['foodOverrides', 'foodId'], ['meals', 'id'], ['mealEntries', 'id'], ['nutritionGoals', 'id'], ['bodyMeasurements', 'id']] as const) {
       for (const r of b.tables[t]) {
         const mine = (await db.table(t).get(r[key] as string)) as Row | undefined
         if (!mine || time(r) > time(mine)) await db.table(t).put(r)
@@ -94,6 +110,7 @@ const cell = (v: unknown) => {
   if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}` // que Excel no lo tome como fórmula
   return /[;"\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s
 }
+const toCsv = (rows: unknown[][]) => '\uFEFF' + rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n'
 const two = (n: number) => String(n).padStart(2, '0')
 const stamp = (t?: number) => {
   if (t == null) return ['', '']
@@ -117,5 +134,20 @@ export async function exportCsv(catalog: Map<string, Exercise>): Promise<string>
       ]))
     }
   }
-  return '\uFEFF' + rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n'
+  return toCsv(rows)
+}
+/** Una fila por alimento del diario. Lo que la fuente no publica queda vacío. */
+export async function exportFoodCsv(): Promise<string> {
+  const entries = await db.mealEntries.orderBy('date').toArray()
+  const slots = Object.keys(SLOTS)
+  entries.sort((a, b) => a.date.localeCompare(b.date) || slots.indexOf(a.slot) - slots.indexOf(b.slot) || a.createdAt - b.createdAt)
+  const keys = Object.keys(NUTRIENTS) as (keyof typeof NUTRIENTS)[]
+  return toCsv([
+    ['fecha', 'comida', 'alimento', 'cantidad', 'medida', 'gramos_o_ml', ...keys.map((k) => NUTRIENTS[k].csv)],
+    ...entries.map((e) => {
+      const v = scale(e.per, e.grams)
+      const round = (n?: number) => (n == null ? '' : Math.round(n * 100) / 100)
+      return [e.date, SLOTS[e.slot], e.name, round(e.qty), e.unit, round(e.grams), ...keys.map((k) => round(v[k]))]
+    }),
+  ])
 }

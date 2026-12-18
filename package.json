@@ -9,6 +9,7 @@
     "preview": "vite preview --port 5181 --strictPort",
     "test": "vitest run",
     "ejercicios": "node scripts/ejercicios.mjs",
+    "alimentos": "node scripts/alimentos.mjs",
     "android": "npm run build && cap sync android",
     "apk": "node scripts/apk.mjs"
   },

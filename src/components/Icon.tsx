@@ -19,6 +19,9 @@ const PATHS = {
   trophy: 'M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.500 5 4 5M16 6h4c0 3-1.500 5-4 5M12 14v4M8 20h8',
   play: 'M8 5l11 7-11 7z',
   backspace: 'M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4',
+  star: 'M12 4l2.500 5.200 5.700.800-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.800z',
+  next: 'M9 5l7 7-7 7',
+  copy: 'M8 8h12v12H8zM16 8V4H4v12h4',
   info: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 11v5M12 8v.01',
 } as const
 export type IconName = keyof typeof PATHS
