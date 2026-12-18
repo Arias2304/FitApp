@@ -1,4 +1,4 @@
-import type { Activity, Aim, MealEntry, Nutrients, NutritionGoal, Profile, Slot } from '../db/types'
+import type { ActivityLevel, Aim, MealEntry, Nutrients, NutritionGoal, Profile, Slot } from '../db/types'
 import { dayDate } from './format'
 
 export const SLOTS: Record<Slot, string> = { breakfast: 'Desayuno', lunch: 'Almuerzo', dinner: 'Cena', snack: 'Snacks' }
@@ -32,7 +32,7 @@ export function total(items: { per: Nutrients; grams: number }[]) {
   return { sum, missing }
 }
 
-export const ACTIVITY: Record<Activity, { name: string; hint: string; factor: number }> = {
+export const ACTIVITY: Record<ActivityLevel, { name: string; hint: string; factor: number }> = {
   sedentary: { name: 'Sedentaria', hint: 'Casi sin ejercicio', factor: 1.2 },
   light: { name: 'Ligera', hint: 'Ejercicio 1 a 3 días por semana', factor: 1.375 },
   moderate: { name: 'Moderada', hint: 'Ejercicio 3 a 5 días por semana', factor: 1.55 },
@@ -50,7 +50,7 @@ export function ageOn(birthDate: string, on: string): number {
 export const mifflin = (sex: NonNullable<Profile['sex']>, kg: number, cm: number, age: number) =>
   10 * kg + 6.25 * cm - 5 * age + (sex === 'male' ? 5 : -161)
 
-export function suggestGoal(o: { sex: 'male' | 'female'; kg: number; cm: number; age: number; activity: Activity; aim: Aim; adjust: number }) {
+export function suggestGoal(o: { sex: 'male' | 'female'; kg: number; cm: number; age: number; activity: ActivityLevel; aim: Aim; adjust: number }) {
   const rest = mifflin(o.sex, o.kg, o.cm, o.age)
   const spend = rest * ACTIVITY[o.activity].factor
   const kcal = Math.round((spend + (o.aim === 'lose' ? -o.adjust : o.aim === 'gain' ? o.adjust : 0)) / 10) * 10

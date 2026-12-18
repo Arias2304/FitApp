@@ -1,14 +1,16 @@
 import type { Exercise } from '../data/catalog'
 import { SET_TYPES } from '../data/labels'
+import { CATEGORIES } from '../lib/agenda'
 import { FIELD_KEYS, FIELDS } from '../lib/body'
 import { NUTRIENTS, scale, SLOTS } from '../lib/nutrition'
 import { db } from './db'
 
-/** 1: Gym. 2: agrega Alimentación. */
-export const FORMAT = 2
+/** 1: Gym. 2: agrega Alimentación. 3: agrega Agenda. */
+export const FORMAT = 3
 const APP = 'gym-y-calendario'
 const TABLES = ['customExercises', 'exerciseOverrides', 'routines', 'workouts', 'workoutExercises', 'sets', 'profile', 'settings',
-  'foods', 'foodOverrides', 'meals', 'mealEntries', 'nutritionGoals', 'bodyMeasurements'] as const
+  'foods', 'foodOverrides', 'meals', 'mealEntries', 'nutritionGoals', 'bodyMeasurements',
+  'activities', 'activityDays'] as const
 type TableName = (typeof TABLES)[number]
 type Row = Record<string, unknown>
 export interface Backup { app: string; format: number; exportedAt: string; tables: Record<TableName, Row[]> }
@@ -33,6 +35,14 @@ const macrosOk = (v: unknown) => {
 }
 const amountOk = (a: Row) => !!a && str(a.foodId) && typeof a.name === 'string' && macrosOk(a.per) && num(a.qty) && str(a.unit) && num(a.grams)
 const isDay = (v: unknown) => str(v) && /^\d{4}-\d\d-\d\d$/.test(v)
+const optTime = (v: unknown) => v == null || (str(v) && /^([01]\d|2[0-3]):[0-5]\d$/.test(v))
+const optBool = (v: unknown) => v == null || typeof v === 'boolean'
+const detailsOk = (a: Row) => !!a && str(a.title) && Object.hasOwn(CATEGORIES, String(a.category)) && typeof a.notes === 'string'
+  && isDay(a.date) && optTime(a.start) && optTime(a.end) && optTime(a.remindTime) && optNum(a.remind)
+const repeatOk = (v: unknown) => {
+  const r = v as Row | undefined
+  return r == null || r.type === 'daily' || (r.type === 'weekly' && list(r.days) && (r.days as unknown[]).every(num)) || ((r.type === 'monthly' || r.type === 'yearly') && num(r.day))
+}
 const CHECK: Record<TableName, (r: Row) => boolean> = {
   customExercises: (r) => str(r.id) && str(r.name) && list(r.primaryMuscles) && list(r.secondaryMuscles) && list(r.instructions) && str(r.track),
   exerciseOverrides: (r) => str(r.exerciseId),
@@ -49,6 +59,8 @@ const CHECK: Record<TableName, (r: Row) => boolean> = {
   mealEntries: (r) => str(r.id) && isDay(r.date) && Object.hasOwn(SLOTS, String(r.slot)) && amountOk(r),
   nutritionGoals: (r) => isDay(r.id) && macrosOk(r),
   bodyMeasurements: (r) => isDay(r.id) && FIELD_KEYS.every((k) => optNum(r[k])),
+  activities: (r) => str(r.id) && detailsOk(r) && repeatOk(r.repeat) && (r.until == null || isDay(r.until)),
+  activityDays: (r) => str(r.id) && str(r.activityId) && isDay(r.date) && optBool(r.done) && optBool(r.cancelled) && (r.change == null || detailsOk(r.change as Row)),
 }
 
 /** Revisa la copia entera antes de tocar los datos. */
@@ -85,7 +97,7 @@ export const mergeAll = (b: Backup) =>
   db.transaction('rw', db.tables, async () => {
     const time = (r?: Row) => (num(r?.updatedAt) ? r.updatedAt : 0)
     for (const [t, key] of [['customExercises', 'id'], ['exerciseOverrides', 'exerciseId'], ['routines', 'id'], ['profile', 'id'],
-      ['foods', 'id'], ['foodOverrides', 'foodId'], ['meals', 'id'], ['mealEntries', 'id'], ['nutritionGoals', 'id']] as const) {
+      ['foods', 'id'], ['foodOverrides', 'foodId'], ['meals', 'id'], ['mealEntries', 'id'], ['nutritionGoals', 'id'], ['activities', 'id'], ['activityDays', 'id']] as const) {
       for (const r of b.tables[t]) {
         const mine = (await db.table(t).get(r[key] as string)) as Row | undefined
         if (!mine || time(r) > time(mine)) await db.table(t).put(r)

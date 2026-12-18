@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Header } from '../../components/ui'
 import { db } from '../../db/db'
 import { lastWeight, saveGoal } from '../../db/food'
-import type { Activity, Aim, NutritionGoal, Profile } from '../../db/types'
+import type { ActivityLevel, Aim, NutritionGoal, Profile } from '../../db/types'
 import { fmtNum, isoDay, numText, parseNum } from '../../lib/format'
 import { ACTIVITY, ageOn, AIMS, goalOn, macroKcal, MACROS, NUTRIENTS, suggestGoal } from '../../lib/nutrition'
 
@@ -20,7 +20,7 @@ function Form({ profile, goal, kg }: { profile?: Profile; goal?: NutritionGoal; 
   const go = useNavigate()
   const [c, setC] = useState({
     sex: profile?.sex ?? ('' as 'male' | 'female' | ''), birthDate: profile?.birthDate ?? '', height: numText(profile?.heightCm), weight: numText(kg),
-    activity: goal?.activity ?? ('' as Activity | ''), aim: goal?.aim ?? ('keep' as Aim), adjust: String(goal?.adjust ?? 300),
+    activity: goal?.activity ?? ('' as ActivityLevel | ''), aim: goal?.aim ?? ('keep' as Aim), adjust: String(goal?.adjust ?? 300),
   })
   const result = (x: typeof c) => {
     const w = parseNum(x.weight), cm = parseNum(x.height), adjust = x.aim === 'keep' ? 0 : parseNum(x.adjust)
@@ -71,7 +71,7 @@ function Form({ profile, goal, kg }: { profile?: Profile; goal?: NutritionGoal; 
             <label>Peso (kg)<input inputMode="decimal" value={c.weight} onChange={(e) => change({ weight: e.target.value })} /></label>
             <label>Estatura (cm)<input inputMode="decimal" value={c.height} onChange={(e) => change({ height: e.target.value })} /></label>
           </div>
-          <label>Actividad<select value={c.activity} onChange={(e) => change({ activity: e.target.value as Activity | '' })}><option value="">Elegir</option>
+          <label>Actividad<select value={c.activity} onChange={(e) => change({ activity: e.target.value as ActivityLevel | '' })}><option value="">Elegir</option>
             {Object.entries(ACTIVITY).map(([k, a]) => <option key={k} value={k}>{a.name}: {a.hint.toLowerCase()}</option>)}</select></label>
           <div className="segments small" role="group" aria-label="Objetivo de peso">
             {(Object.entries(AIMS) as [Aim, string][]).map(([k, label]) => <button type="button" key={k} aria-pressed={c.aim === k} onClick={() => change({ aim: k })}>{label}</button>)}

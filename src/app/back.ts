@@ -24,7 +24,7 @@ export function listenBackButton() {
   if (!Capacitor.isNativePlatform()) return
   void NativeApp.addListener('backButton', ({ canGoBack }) => {
     if (stack.length) stack.at(-1)!()
-    else if (ROOTS.includes(location.hash) || !canGoBack) void NativeApp.minimizeApp()
+    else if (ROOTS.includes(location.hash.split('?')[0]) || !canGoBack) void NativeApp.minimizeApp()
     else history.back()
   })
 }

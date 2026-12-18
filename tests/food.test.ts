@@ -93,6 +93,7 @@ describe('diario', () => {
     const a = amountOf(rice, 1.5, 'taza')
     expect(a.grams).toBe(237)
     await addEntries('2026-12-17', 'lunch', [a, amountOf(breast, 150, 'g')])
+    await new Promise((r) => setTimeout(r, 3)) // otra hora, para que haya un orden
     await addEntries('2026-12-18', 'lunch', [amountOf(rice, 100, 'g')])
     const day = await dayEntries('2026-12-17')
     expect(day.map((e) => e.name)).toEqual([rice.name, breast.name])

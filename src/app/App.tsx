@@ -15,6 +15,8 @@ import { HistoryPage } from '../features/gym/HistoryPage'
 import { RoutineEditor } from '../features/gym/RoutineEditor'
 import { WorkoutDetail } from '../features/gym/WorkoutDetail'
 import { EditWorkout, LiveWorkout } from '../features/gym/WorkoutEditor'
+import { ActivityForm } from '../features/agenda/ActivityForm'
+import { AgendaPage } from '../features/agenda/AgendaPage'
 import { AddFoodPage } from '../features/food/AddFoodPage'
 import { CustomFoodForm } from '../features/food/CustomFoodForm'
 import { DiaryPage } from '../features/food/DiaryPage'
@@ -27,7 +29,6 @@ import { BodyHistoryPage, BodyPage } from '../features/body/BodyPage'
 import { FieldPage } from '../features/body/FieldPage'
 import { MeasureForm } from '../features/body/MeasureForm'
 import { SettingsPage } from '../features/settings/SettingsPage'
-import { SoonPage } from '../features/soon/SoonPage'
 import { CatalogContext } from './catalog'
 
 const TABS = [
@@ -87,7 +88,8 @@ export function App() {
           <Route path="/medidas/historial" element={<BodyHistoryPage />} />
           <Route path="/medidas/registrar" element={<MeasureForm />} />
           <Route path="/medidas/ver/:field" element={<FieldPage />} />
-          <Route path="/agenda" element={<SoonPage icon="agenda" title="Agenda" text="Actividades y recordatorios por día, semana y mes." />} />
+          <Route path="/agenda" element={<AgendaPage />} />
+          <Route path="/agenda/actividad/:id" element={<ActivityForm />} />
           <Route path="/ajustes" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/gym" replace />} />
         </Routes>

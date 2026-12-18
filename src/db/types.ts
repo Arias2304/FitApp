@@ -63,12 +63,12 @@ export interface Amount {
 export interface Meal { id: string; name: string; items: Amount[]; updatedAt: number }
 /** date es el día local, AAAA-MM-DD */
 export interface MealEntry extends Amount { id: string; date: string; slot: Slot; createdAt: number; updatedAt: number }
-export type Activity = 'sedentary' | 'light' | 'moderate' | 'high' | 'extreme'
+export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'high' | 'extreme'
 export type Aim = 'lose' | 'keep' | 'gain'
 /** Rige desde su fecha (que es también el id) hasta la siguiente meta */
 export interface NutritionGoal {
   id: string; kcal: number; protein: number; fat: number; carbs: number
-  activity?: Activity; aim?: Aim; adjust?: number
+  activity?: ActivityLevel; aim?: Aim; adjust?: number
   /** Peso con el que se calculó */
   kg?: number; updatedAt: number
 }
@@ -78,6 +78,25 @@ export type BodyField =
   | 'bicepsL' | 'bicepsR' | 'forearmL' | 'forearmR' | 'thighL' | 'thighR' | 'calfL' | 'calfR'
 /** Una fila por día; el id es la fecha */
 export interface BodyMeasurement extends Partial<Record<BodyField, number>> { id: string; updatedAt: number }
+export type ActivityCategory = 'training' | 'food' | 'health' | 'work' | 'personal' | 'other'
+/** days: 0 es lunes. day: día del mes elegido, aunque algún mes no lo tenga. */
+export type Repeat = { type: 'daily' } | { type: 'weekly'; days: number[] } | { type: 'monthly' | 'yearly'; day: number }
+export interface ActivityDetails {
+  title: string; category: ActivityCategory; notes: string
+  /** Día local, AAAA-MM-DD */
+  date: string
+  /** HH:MM. Sin inicio, dura todo el día; un fin menor que el inicio es del día siguiente */
+  start?: string; end?: string
+  /** Minutos antes; sin valor, no avisa. remindTime es la hora del aviso si dura todo el día */
+  remind?: number; remindTime?: string
+  routineId?: string
+}
+export interface Activity extends ActivityDetails { id: string; repeat?: Repeat; until?: string; updatedAt: number }
+/** Lo que cambia en un día concreto de una actividad. El id es «actividad|día». */
+export interface ActivityDay {
+  id: string; activityId: string; date: string
+  done?: boolean; cancelled?: boolean; change?: ActivityDetails; updatedAt: number
+}
 export interface Profile { id: 'me'; sex?: 'male' | 'female'; birthDate?: string; heightCm?: number; updatedAt: number }
 export interface Settings {
   id: 'app'; restSec: number; autoRest: boolean; sound: boolean; vibrate: boolean
