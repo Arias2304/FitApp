@@ -4,7 +4,7 @@ import { useCatalog } from '../../app/catalog'
 import { tell } from '../../components/dialogs'
 import { RestPicker } from '../../components/SetRowView'
 import { Header, Sheet, Switch } from '../../components/ui'
-import { type Backup, BackupError, exportBackup, exportCsv, exportFoodCsv, mergeAll, readBackup, replaceAll } from '../../db/backup'
+import { type Backup, BackupError, exportBackup, exportBodyCsv, exportCsv, exportFoodCsv, mergeAll, readBackup, replaceAll } from '../../db/backup'
 import { db, getSettings, saveSettings } from '../../db/db'
 import type { Profile } from '../../db/types'
 import { fmtDateYear, isoDay, plural } from '../../lib/format'
@@ -82,6 +82,7 @@ function DataCard({ lastBackupAt }: { lastBackupAt?: number }) {
   })
   const csv = guard(async () => { await saveFile(`gym-entrenos-${today()}.csv`, await exportCsv(catalog), 'text/csv') })
   const foodCsv = guard(async () => { await saveFile(`alimentacion-${today()}.csv`, await exportFoodCsv(), 'text/csv') })
+  const bodyCsv = guard(async () => { await saveFile(`medidas-${today()}.csv`, await exportBodyCsv(), 'text/csv') })
   const read = async (f?: File) => {
     if (file.current) file.current.value = ''
     if (f) await guard(async () => setIncoming(readBackup(await f.text())))()
@@ -105,11 +106,12 @@ function DataCard({ lastBackupAt }: { lastBackupAt?: number }) {
       <button className="btn" onClick={() => file.current?.click()}>Importar copia</button>
       <button className="btn" onClick={csv}>Exportar entrenos (CSV)</button>
       <button className="btn" onClick={foodCsv}>Exportar alimentación (CSV)</button>
+      <button className="btn" onClick={bodyCsv}>Exportar medidas (CSV)</button>
       <input ref={file} type="file" accept=".json,application/json,text/plain,application/octet-stream" hidden onChange={(e) => void read(e.target.files?.[0])} />
       {incoming && (
         <Sheet title="Importar copia" onClose={() => setIncoming(undefined)}>
-          <p>Copia del {fmtDateYear(Date.parse(incoming.exportedAt) || 0)}: {plural(count, 'entreno', 'entrenos')} y {plural(incoming.tables.routines.length, 'rutina', 'rutinas')}, {plural(incoming.tables.mealEntries.length, 'alimento en el diario', 'alimentos en el diario')}.</p>
-          {incoming.format < 2 && <p className="notice-text">Esta copia es anterior a Alimentación. Si eliges «Reemplazar todo», se borrará lo que tengas en esa sección.</p>}
+          <p>Copia del {fmtDateYear(Date.parse(incoming.exportedAt) || 0)}: {plural(count, 'entreno', 'entrenos')}, {plural(incoming.tables.routines.length, 'rutina', 'rutinas')}, {plural(incoming.tables.mealEntries.length, 'alimento en el diario', 'alimentos en el diario')} y {plural(incoming.tables.bodyMeasurements.length, 'día con medidas', 'días con medidas')}.</p>
+          {incoming.format < 2 && <p className="notice-text">Esta copia es anterior a Alimentación y Medidas. Si eliges «Reemplazar todo», se borrará lo que tengas en esas secciones.</p>}
           <div className="form">
             <button className="btn primary big" onClick={apply('merge')}>Combinar con lo que tengo</button>
             <p className="note">Si algo está en ambos lados, queda el cambio más reciente.</p>

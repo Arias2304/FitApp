@@ -1,7 +1,7 @@
 # Gym y calendario
 
 App personal, 100 % local: sin servidor, sin cuentas y sin nube. Vite + React + TypeScript, Dexie (IndexedDB),
-PWA para el PC y Capacitor para la APK de Android. Están hechas **Gym** y **Alimentación**; Medidas y Agenda son pestañas vacías.
+PWA para el PC y Capacitor para la APK de Android. Están hechas **Gym**, **Alimentación** y **Medidas**; Agenda es una pestaña vacía.
 
 ## Comandos
 ```bash
@@ -18,11 +18,11 @@ npm run alimentos   # vuelve a descargar los alimentos del USDA
 ## Estructura
 | Carpeta | Contenido |
 |---|---|
-| `src/db` | Tablas (`db.ts`), operaciones del entreno (`workouts.ts`) y del diario (`food.ts`) y copias (`backup.ts`) |
+| `src/db` | Tablas (`db.ts`), operaciones del entreno (`workouts.ts`), del diario (`food.ts`) y de las medidas (`body.ts`) y copias (`backup.ts`) |
 | `src/data` | Catálogos de ejercicios y alimentos (solo lectura) y traducciones |
-| `src/lib` | Cálculos (`domain.ts` y `nutrition.ts`), descanso (`rest.ts`), formato y funciones del dispositivo |
+| `src/lib` | Cálculos (`domain.ts`, `nutrition.ts` y `body.ts`), descanso (`rest.ts`), formato y funciones del dispositivo |
 | `src/components` | Teclado, mapa muscular, gráfica, ventanas |
-| `src/features` | Pantallas: `gym`, `food`, `settings`, `soon` |
+| `src/features` | Pantallas: `gym`, `food`, `body`, `settings`, `soon` |
 | `public/exercises` | Imágenes en WebP |
 | `android` | Proyecto de Android. Sin permiso de internet |
 
@@ -34,6 +34,7 @@ npm run alimentos   # vuelve a descargar los alimentos del USDA
 - Un alimento sin un dato se muestra «sin dato»; nunca cuenta como cero. Las cifras salen de `foods.json`, generado por script: no editarlas.
 - `foods.es.ts` es traducción propia. Cada línea debe corresponder al nombre original de ese `fdcId`.
 - El diario guarda los valores por 100 g del momento: cambiar un alimento no altera los días anteriores.
+- `bodyMeasurements` tiene una fila por día (el id es la fecha). Al combinar copias se unen las medidas del mismo día.
 - Al agregar tablas: nueva `version(n)` en `db.ts`, sumarlas a `TABLES` y `CHECK` en `backup.ts` y subir `FORMAT`.
 - No cambiar `appId` ni el puerto 5181: los datos guardados quedan ligados a ellos.
 

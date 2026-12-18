@@ -210,7 +210,7 @@ body.with-keypad .rest { bottom: calc(var(--pad) + 8px); }
 .loads em { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Gráfica */
-.chart svg { display: block; touch-action: pan-y; }
+.chart svg { display: block; max-width: 100%; touch-action: pan-y; }
 .chart text { fill: var(--muted); font-size: 11px; }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
 .chart .cross { stroke: var(--muted); stroke-width: 1; }
@@ -263,3 +263,18 @@ body.with-keypad .rest { bottom: calc(var(--pad) + 8px); }
 .week-bar b { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text); box-shadow: 0 0 0 1px var(--card); }
 .week .value { text-align: right; font-weight: 600; }
 .week-key { display: flex; align-items: center; gap: .5rem; margin-top: .5rem; } .week-key b { width: 2px; height: 14px; background: var(--text); }
+
+/* Medidas */
+.body-weight { display: flex; flex-direction: column; gap: .8rem; }
+.body-weight small, .body-weight .big-number { display: block; } .body-weight .big-number { margin: .25rem 0; }
+.measure, .body-weight { font-variant-numeric: tabular-nums; }
+.measure { padding: .8rem; } .measure strong { white-space: nowrap; } .measure svg { color: var(--muted); flex: none; }
+.grid2 label small { min-height: 1.15rem; }
+details > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after { content: "+"; font-size: 1.5rem; color: var(--muted); }
+details[open] > summary::after { content: "−"; } details[open] > summary { margin-bottom: .6rem; }
+.chart-key { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin: .2rem 0; font-size: .85rem; color: var(--muted); }
+.chart-key span { display: inline-flex; align-items: center; gap: .4rem; } .chart-key b { color: var(--text); }
+.key-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); } .key-line { width: 16px; height: 2px; background: var(--accent); }
+.chart .dot.raw { fill: var(--muted); stroke-width: 1; }

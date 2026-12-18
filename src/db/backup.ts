@@ -1,5 +1,6 @@
 import type { Exercise } from '../data/catalog'
 import { SET_TYPES } from '../data/labels'
+import { FIELD_KEYS, FIELDS } from '../lib/body'
 import { NUTRIENTS, scale, SLOTS } from '../lib/nutrition'
 import { db } from './db'
 
@@ -47,7 +48,7 @@ const CHECK: Record<TableName, (r: Row) => boolean> = {
   meals: (r) => str(r.id) && str(r.name) && list(r.items) && (r.items as Row[]).every(amountOk),
   mealEntries: (r) => str(r.id) && isDay(r.date) && Object.hasOwn(SLOTS, String(r.slot)) && amountOk(r),
   nutritionGoals: (r) => isDay(r.id) && macrosOk(r),
-  bodyMeasurements: (r) => isDay(r.id) && optNum(r.weightKg),
+  bodyMeasurements: (r) => isDay(r.id) && FIELD_KEYS.every((k) => optNum(r[k])),
 }
 
 /** Revisa la copia entera antes de tocar los datos. */
@@ -84,11 +85,16 @@ export const mergeAll = (b: Backup) =>
   db.transaction('rw', db.tables, async () => {
     const time = (r?: Row) => (num(r?.updatedAt) ? r.updatedAt : 0)
     for (const [t, key] of [['customExercises', 'id'], ['exerciseOverrides', 'exerciseId'], ['routines', 'id'], ['profile', 'id'],
-      ['foods', 'id'], ['foodOverrides', 'foodId'], ['meals', 'id'], ['mealEntries', 'id'], ['nutritionGoals', 'id'], ['bodyMeasurements', 'id']] as const) {
+      ['foods', 'id'], ['foodOverrides', 'foodId'], ['meals', 'id'], ['mealEntries', 'id'], ['nutritionGoals', 'id']] as const) {
       for (const r of b.tables[t]) {
         const mine = (await db.table(t).get(r[key] as string)) as Row | undefined
         if (!mine || time(r) > time(mine)) await db.table(t).put(r)
       }
+    }
+    // Las medidas de un mismo día se unen: el peso puede venir del celular y la cintura del PC.
+    for (const r of b.tables.bodyMeasurements) {
+      const mine = (await db.table('bodyMeasurements').get(r.id as string)) as Row | undefined
+      await db.table('bodyMeasurements').put(time(r) > time(mine) ? { ...mine, ...r } : { ...r, ...mine })
     }
     // Un entreno se trata como una sola pieza, con sus ejercicios y series.
     for (const w of b.tables.workouts) {
@@ -150,4 +156,9 @@ export async function exportFoodCsv(): Promise<string> {
       return [e.date, SLOTS[e.slot], e.name, round(e.qty), e.unit, round(e.grams), ...keys.map((k) => round(v[k]))]
     }),
   ])
+}
+/** Una fila por día con medidas. */
+export async function exportBodyCsv(): Promise<string> {
+  const rows = await db.bodyMeasurements.orderBy('id').toArray()
+  return toCsv([['fecha', ...FIELD_KEYS.map((k) => FIELDS[k].csv)], ...rows.map((r) => [r.id, ...FIELD_KEYS.map((k) => r[k] ?? '')])])
 }

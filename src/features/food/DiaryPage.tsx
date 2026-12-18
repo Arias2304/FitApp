@@ -8,6 +8,7 @@ import { addEntries, dayEntries, daysWithEntries, updateEntry } from '../../db/f
 import type { MealEntry, NutritionGoal, Slot } from '../../db/types'
 import { addDays, dayDate, fmtDate, fmtNum, isoDay } from '../../lib/format'
 import { goalOn, MACROS, NUTRIENTS, SLOTS, total } from '../../lib/nutrition'
+import { GoalHint } from '../body/BodyPage'
 import { AmountSheet, amountText, kcalText, NutrientTable } from './AmountSheet'
 import { useFoods } from './foods'
 
@@ -47,6 +48,7 @@ export function DiaryPage() {
         <button className="icon-btn" aria-label="Día siguiente" onClick={() => setDay(addDays(day, 1))}><Icon name="next" /></button>
       </div>
       {entries && <>
+        {day === isoDay() && <GoalHint />}
         <Summary entries={entries} goal={data!.goal} anyGoal={data!.anyGoal} />
         {SLOT_LIST.map(([slot, name]) => {
           const mine = entries.filter((e) => e.slot === slot)

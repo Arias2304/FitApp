@@ -23,6 +23,9 @@ import { GoalPage } from '../features/food/GoalPage'
 import { MealEditor } from '../features/food/MealEditor'
 import { MyFoodsPage } from '../features/food/MyFoodsPage'
 import { WeekPage } from '../features/food/WeekPage'
+import { BodyHistoryPage, BodyPage } from '../features/body/BodyPage'
+import { FieldPage } from '../features/body/FieldPage'
+import { MeasureForm } from '../features/body/MeasureForm'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { SoonPage } from '../features/soon/SoonPage'
 import { CatalogContext } from './catalog'
@@ -80,7 +83,10 @@ export function App() {
             <Route path="meta" element={<GoalPage />} />
             <Route path="semana" element={<WeekPage />} />
           </Route>
-          <Route path="/medidas" element={<SoonPage icon="body" title="Medidas" text="Peso y medidas corporales con gráficas." />} />
+          <Route path="/medidas" element={<BodyPage />} />
+          <Route path="/medidas/historial" element={<BodyHistoryPage />} />
+          <Route path="/medidas/registrar" element={<MeasureForm />} />
+          <Route path="/medidas/ver/:field" element={<FieldPage />} />
           <Route path="/agenda" element={<SoonPage icon="agenda" title="Agenda" text="Actividades y recordatorios por día, semana y mes." />} />
           <Route path="/ajustes" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/gym" replace />} />

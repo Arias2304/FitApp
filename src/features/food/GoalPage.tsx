@@ -37,10 +37,13 @@ function Form({ profile, goal, kg }: { profile?: Profile; goal?: NutritionGoal; 
   const [target, setTarget] = useState({ kcal: numText(goal?.kcal), protein: numText(goal?.protein), carbs: numText(goal?.carbs), fat: numText(goal?.fat) })
   const [error, setError] = useState('')
   // Al cambiar un dato del cálculo, la meta se recalcula; después se puede ajustar a mano.
-  const change = (patch: Partial<typeof c>) => {
-    const next = { ...c, ...patch }, r = result(next)
-    setC(next)
+  const apply = (r: typeof calc) => {
     if (r && typeof r === 'object') setTarget({ kcal: String(r.kcal), protein: String(r.protein), carbs: String(r.carbs), fat: String(r.fat) })
+  }
+  const change = (patch: Partial<typeof c>) => {
+    const next = { ...c, ...patch }
+    setC(next)
+    apply(result(next))
   }
   const [kcal, protein, carbs, fat] = [target.kcal, target.protein, target.carbs, target.fat].map(parseNum)
   const full = kcal != null && protein != null && carbs != null && fat != null
@@ -78,6 +81,8 @@ function Form({ profile, goal, kg }: { profile?: Profile; goal?: NutritionGoal; 
           {typeof calc === 'string' && <p className="error" role="alert">{calc}</p>}
           {typeof calc === 'object' && <>
             <div className="stats compact"><div><small>En reposo</small><strong>{fmtNum(calc.rest)} kcal</strong></div><div><small>Con actividad</small><strong>{fmtNum(calc.spend)} kcal</strong></div></div>
+            {(['kcal', 'protein', 'carbs', 'fat'] as const).some((k) => String(calc[k]) !== target[k])
+              && <button type="button" className="btn" onClick={() => apply(calc)}>Usar el cálculo: {fmtNum(calc.kcal)} kcal</button>}
             {calc.kcal < calc.rest && <p className="warn-text">Esta meta queda por debajo de tu gasto en reposo. Considera un ajuste menor o consulta a un profesional.</p>}
           </>}
         </section>

@@ -46,7 +46,7 @@ export const lastWeight = async () => (await db.bodyMeasurements.toArray()).filt
 export const saveGoal = (goal: Omit<NutritionGoal, 'id' | 'updatedAt'>, kg?: number, profile?: Omit<Profile, 'id' | 'updatedAt'>) =>
   db.transaction('rw', db.nutritionGoals, db.bodyMeasurements, db.profile, async () => {
     const today = isoDay(), updatedAt = Date.now()
-    await db.nutritionGoals.put({ ...goal, id: today, updatedAt })
+    await db.nutritionGoals.put({ ...goal, kg, id: today, updatedAt })
     if (kg != null && (await lastWeight())?.weightKg !== kg) {
       await db.bodyMeasurements.put({ ...(await db.bodyMeasurements.get(today)), id: today, weightKg: kg, updatedAt })
     }

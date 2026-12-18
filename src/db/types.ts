@@ -68,10 +68,16 @@ export type Aim = 'lose' | 'keep' | 'gain'
 /** Rige desde su fecha (que es también el id) hasta la siguiente meta */
 export interface NutritionGoal {
   id: string; kcal: number; protein: number; fat: number; carbs: number
-  activity?: Activity; aim?: Aim; adjust?: number; updatedAt: number
+  activity?: Activity; aim?: Aim; adjust?: number
+  /** Peso con el que se calculó */
+  kg?: number; updatedAt: number
 }
+/** Peso en kg, grasa en % y el resto en cm. L y R son izquierda y derecha. */
+export type BodyField =
+  | 'weightKg' | 'fatPct' | 'neck' | 'shoulders' | 'chest' | 'waist' | 'abdomen' | 'hips'
+  | 'bicepsL' | 'bicepsR' | 'forearmL' | 'forearmR' | 'thighL' | 'thighR' | 'calfL' | 'calfR'
 /** Una fila por día; el id es la fecha */
-export interface BodyMeasurement { id: string; weightKg?: number; updatedAt: number }
+export interface BodyMeasurement extends Partial<Record<BodyField, number>> { id: string; updatedAt: number }
 export interface Profile { id: 'me'; sex?: 'male' | 'female'; birthDate?: string; heightCm?: number; updatedAt: number }
 export interface Settings {
   id: 'app'; restSec: number; autoRest: boolean; sound: boolean; vibrate: boolean

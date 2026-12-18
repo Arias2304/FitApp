@@ -16,7 +16,10 @@ function ticks(min: number, max: number): number[] {
   }
 }
 
-export function LineChart({ points, label, format }: { points: Point[]; label: string; format: (n: number) => string }) {
+/** Con `trend` (un valor por punto), la línea es la tendencia y los datos quedan como puntos sueltos. */
+export function LineChart({ points, label, format, trend, trendLabel = 'Tendencia', unitName = 'entrenos' }: {
+  points: Point[]; label: string; format: (n: number) => string; trend?: number[]; trendLabel?: string; unitName?: string
+}) {
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(320)
   const [hover, setHover] = useState<number | null>(null)
@@ -41,8 +44,9 @@ export function LineChart({ points, label, format }: { points: Point[]; label: s
   return (
     <div className="chart" ref={box}>
       <p className="chart-value" aria-live="polite"><strong>{format(p.value)}</strong><span>{fmtDateYear(p.at)}</span></p>
+      {trend && <p className="chart-key"><span><i className="key-dot" />{label}</span><span><i className="key-line" />{trendLabel}: <b>{format(trend[shown])}</b></span></p>}
       <svg width={width} height={H} role="img" tabIndex={0}
-        aria-label={`${label}: de ${format(values[0])} a ${format(values.at(-1)!)} en ${points.length} entrenos`}
+        aria-label={`${label}: de ${format(values[0])} a ${format(values.at(-1)!)} en ${points.length} ${unitName}`}
         onPointerDown={(e) => pick(e.clientX)} onPointerMove={(e) => pick(e.clientX)} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHover(null) }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowLeft') setHover(Math.max(0, shown - 1))
@@ -54,9 +58,9 @@ export function LineChart({ points, label, format }: { points: Point[]; label: s
         <text x={M.left} y={H - 6}>{t1 === t0 ? '' : fmtDateYear(t0)}</text>
         <text x={width - M.right} y={H - 6} textAnchor="end">{fmtDateYear(t1)}</text>
         {hover != null && <line x1={x(p.at)} x2={x(p.at)} y1={M.top} y2={H - M.bottom} className="cross" />}
-        <polyline points={points.map((q) => `${x(q.at)},${y(q.value)}`).join(' ')} className="line" />
-        {points.length <= 12 && points.map((q, i) => <circle key={i} cx={x(q.at)} cy={y(q.value)} r={4} className="dot" />)}
-        <circle cx={x(p.at)} cy={y(p.value)} r={6} className="dot on" />
+        <polyline points={points.map((q, i) => `${x(q.at)},${y(trend ? trend[i] : q.value)}`).join(' ')} className="line" />
+        {(trend || points.length <= 12) && points.map((q, i) => <circle key={i} cx={x(q.at)} cy={y(q.value)} r={trend ? 3 : 4} className={trend ? 'dot raw' : 'dot'} />)}
+        <circle cx={x(p.at)} cy={y(p.value)} r={6} className={trend ? 'dot raw on' : 'dot on'} />
       </svg>
     </div>
   )

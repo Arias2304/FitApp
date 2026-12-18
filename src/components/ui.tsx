@@ -33,6 +33,13 @@ export const FoodTabs = () => (
   </nav>
 )
 
+export const BodyTabs = () => (
+  <nav className="segments" aria-label="Medidas">
+    <NavLink to="/medidas" end>Resumen</NavLink>
+    <NavLink to="/medidas/historial" end>Historial</NavLink>
+  </nav>
+)
+
 export function Sheet({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   useBackClose(true, onClose)
