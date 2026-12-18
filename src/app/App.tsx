@@ -1,0 +1,82 @@
+import { Capacitor } from '@capacitor/core'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useMemo, useState } from 'react'
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { DialogHost } from '../components/dialogs'
+import { Icon } from '../components/Icon'
+import { RestBar } from '../components/RestBar'
+import { buildCatalog } from '../data/catalog'
+import { db } from '../db/db'
+import { ExerciseDetail } from '../features/gym/ExerciseDetail'
+import { ExerciseForm } from '../features/gym/ExerciseForm'
+import { ExercisesPage } from '../features/gym/ExercisesPage'
+import { GymHome } from '../features/gym/GymHome'
+import { HistoryPage } from '../features/gym/HistoryPage'
+import { RoutineEditor } from '../features/gym/RoutineEditor'
+import { WorkoutDetail } from '../features/gym/WorkoutDetail'
+import { EditWorkout, LiveWorkout } from '../features/gym/WorkoutEditor'
+import { SettingsPage } from '../features/settings/SettingsPage'
+import { SoonPage } from '../features/soon/SoonPage'
+import { CatalogContext } from './catalog'
+
+const TABS = [
+  { to: '/gym', icon: 'gym', label: 'Gym' },
+  { to: '/alimentacion', icon: 'food', label: 'Alimentación' },
+  { to: '/medidas', icon: 'body', label: 'Medidas' },
+  { to: '/agenda', icon: 'agenda', label: 'Agenda' },
+] as const
+
+function UpdateNotice() {
+  const [update, setUpdate] = useState<(() => void) | null>(null)
+  useEffect(() => {
+    if (Capacitor.isNativePlatform() || !import.meta.env.PROD) return
+    void import('virtual:pwa-register').then(({ registerSW }) => {
+      const run = registerSW({ onNeedRefresh: () => setUpdate(() => () => void run(true)) })
+    })
+  }, [])
+  if (!update) return null
+  return <div className="notice"><span>Hay una versión nueva.</span><button className="btn small" onClick={update}>Actualizar</button></div>
+}
+
+export function App() {
+  const extra = useLiveQuery(async () => {
+    const [customs, overrides] = await Promise.all([db.customExercises.toArray(), db.exerciseOverrides.toArray()])
+    return { customs, overrides }
+  })
+  const catalog = useMemo(() => extra && buildCatalog(extra.customs, extra.overrides), [extra])
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  if (!catalog) return null
+
+  return (
+    <CatalogContext value={catalog}>
+      <main>
+        <UpdateNotice />
+        <Routes>
+          <Route path="/gym" element={<GymHome />} />
+          <Route path="/gym/ejercicios" element={<ExercisesPage />} />
+          <Route path="/gym/ejercicios/nuevo" element={<ExerciseForm />} />
+          <Route path="/gym/ejercicios/:id" element={<ExerciseDetail />} />
+          <Route path="/gym/ejercicios/:id/editar" element={<ExerciseForm />} />
+          <Route path="/gym/rutinas/:id" element={<RoutineEditor />} />
+          <Route path="/gym/entreno" element={<LiveWorkout />} />
+          <Route path="/gym/historial" element={<HistoryPage />} />
+          <Route path="/gym/historial/:id" element={<WorkoutDetail />} />
+          <Route path="/gym/historial/:id/editar" element={<EditWorkout />} />
+          <Route path="/alimentacion" element={<SoonPage icon="food" title="Alimentación" text="Diario de comidas, calorías y macros." />} />
+          <Route path="/medidas" element={<SoonPage icon="body" title="Medidas" text="Peso y medidas corporales con gráficas." />} />
+          <Route path="/agenda" element={<SoonPage icon="agenda" title="Agenda" text="Actividades y recordatorios por día, semana y mes." />} />
+          <Route path="/ajustes" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to="/gym" replace />} />
+        </Routes>
+      </main>
+      <RestBar />
+      <nav className="tabs" aria-label="Secciones">
+        {TABS.map((t) => (
+          <NavLink key={t.to} to={t.to}><Icon name={t.icon} /><span>{t.label}</span></NavLink>
+        ))}
+      </nav>
+      <DialogHost />
+    </CatalogContext>
+  )
+}

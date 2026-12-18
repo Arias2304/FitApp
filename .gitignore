@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.apk
+*.aab
+*.jks
+*.keystore
+gym-copia-*.json
+gym-entrenos-*.csv

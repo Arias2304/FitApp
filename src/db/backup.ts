@@ -1,0 +1,121 @@
+import type { Exercise } from '../data/catalog'
+import { SET_TYPES } from '../data/labels'
+import { db } from './db'
+
+export const FORMAT = 1
+const APP = 'gym-y-calendario'
+const TABLES = ['customExercises', 'exerciseOverrides', 'routines', 'workouts', 'workoutExercises', 'sets', 'profile', 'settings'] as const
+type TableName = (typeof TABLES)[number]
+type Row = Record<string, unknown>
+export interface Backup { app: string; format: number; exportedAt: string; tables: Record<TableName, Row[]> }
+
+export class BackupError extends Error {}
+
+export const exportBackup = (): Promise<Backup> =>
+  db.transaction('r', db.tables, async () => {
+    const tables = {} as Backup['tables']
+    for (const t of TABLES) tables[t] = (await db.table(t).toArray()) as Row[]
+    return { app: APP, format: FORMAT, exportedAt: new Date().toISOString(), tables }
+  })
+
+const str = (v: unknown): v is string => typeof v === 'string' && v !== ''
+const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const optNum = (v: unknown) => v == null || num(v)
+const list = (v: unknown) => Array.isArray(v)
+const setOk = (s: Row) => Object.hasOwn(SET_TYPES, String(s?.type)) && optNum(s.kg) && optNum(s.reps) && optNum(s.sec)
+const CHECK: Record<TableName, (r: Row) => boolean> = {
+  customExercises: (r) => str(r.id) && str(r.name) && list(r.primaryMuscles) && list(r.secondaryMuscles) && list(r.instructions) && str(r.track),
+  exerciseOverrides: (r) => str(r.exerciseId),
+  routines: (r) => str(r.id) && typeof r.name === 'string' && num(r.order) && list(r.items)
+    && (r.items as Row[]).every((i) => str(i?.exerciseId) && list(i.sets) && (i.sets as Row[]).every(setOk)),
+  workouts: (r) => str(r.id) && typeof r.name === 'string' && num(r.startedAt) && (r.status === 'active' || r.status === 'done'),
+  workoutExercises: (r) => str(r.id) && str(r.workoutId) && str(r.exerciseId) && num(r.order),
+  sets: (r) => str(r.id) && str(r.workoutId) && str(r.workoutExerciseId) && str(r.exerciseId) && num(r.order) && optNum(r.completedAt) && setOk(r),
+  profile: (r) => r.id === 'me',
+  settings: (r) => r.id === 'app',
+}
+
+/** Revisa la copia entera antes de tocar los datos. */
+export function readBackup(text: string): Backup {
+  let data: Backup
+  try { data = JSON.parse(text.replace(/^\uFEFF/, '')) } catch { throw new BackupError('El archivo no es una copia válida: no se pudo leer.') }
+  if (data?.app !== APP || typeof data.tables !== 'object' || !data.tables) throw new BackupError('Este archivo no es una copia de esta app.')
+  if (!num(data.format) || data.format > FORMAT) throw new BackupError('La copia viene de una versión más nueva de la app. Actualiza la app primero.')
+  for (const t of TABLES) {
+    const rows = data.tables[t] ??= []
+    if (!list(rows) || !rows.every((r) => r && typeof r === 'object' && CHECK[t](r))) {
+      throw new BackupError(`La copia está dañada (${t}). No se cambió nada.`)
+    }
+  }
+  const workouts = new Set(data.tables.workouts.map((w) => w.id))
+  const exs = new Set(data.tables.workoutExercises.map((x) => x.id))
+  if (!data.tables.workoutExercises.every((x) => workouts.has(x.workoutId))
+    || !data.tables.sets.every((s) => workouts.has(s.workoutId) && exs.has(s.workoutExerciseId))) {
+    throw new BackupError('La copia está incompleta: hay series sin su entreno. No se cambió nada.')
+  }
+  return data
+}
+
+export const replaceAll = (b: Backup) =>
+  db.transaction('rw', db.tables, async () => {
+    for (const t of TABLES) {
+      await db.table(t).clear()
+      await db.table(t).bulkAdd(b.tables[t])
+    }
+  })
+
+/** Une la copia con lo que hay. Si algo está en ambos lados, gana el cambio más reciente. */
+export const mergeAll = (b: Backup) =>
+  db.transaction('rw', db.tables, async () => {
+    const time = (r?: Row) => (num(r?.updatedAt) ? r.updatedAt : 0)
+    for (const [t, key] of [['customExercises', 'id'], ['exerciseOverrides', 'exerciseId'], ['routines', 'id'], ['profile', 'id']] as const) {
+      for (const r of b.tables[t]) {
+        const mine = (await db.table(t).get(r[key] as string)) as Row | undefined
+        if (!mine || time(r) > time(mine)) await db.table(t).put(r)
+      }
+    }
+    // Un entreno se trata como una sola pieza, con sus ejercicios y series.
+    for (const w of b.tables.workouts) {
+      const id = w.id as string
+      // Un entreno en curso en el otro dispositivo no se trae: aquí podría haber otro abierto.
+      if (w.status === 'active') continue
+      const mine = (await db.table('workouts').get(id)) as Row | undefined
+      if (mine && time(w) <= time(mine)) continue
+      await db.workoutExercises.where('workoutId').equals(id).delete()
+      await db.sets.where('workoutId').equals(id).delete()
+      await db.table('workouts').put(w)
+      await db.table('workoutExercises').bulkPut(b.tables.workoutExercises.filter((x) => x.workoutId === id))
+      await db.table('sets').bulkPut(b.tables.sets.filter((x) => x.workoutId === id))
+    }
+  })
+
+const cell = (v: unknown) => {
+  let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '')
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}` // que Excel no lo tome como fórmula
+  return /[;"\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s
+}
+const two = (n: number) => String(n).padStart(2, '0')
+const stamp = (t?: number) => {
+  if (t == null) return ['', '']
+  const d = new Date(t)
+  return [`${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, `${two(d.getHours())}:${two(d.getMinutes())}`]
+}
+/** Una fila por serie. Separador ; y coma decimal, como lo espera Excel en español. */
+export async function exportCsv(catalog: Map<string, Exercise>): Promise<string> {
+  const [workouts, exs, sets] = await Promise.all([
+    db.workouts.orderBy('startedAt').toArray(), db.workoutExercises.orderBy('workoutId').toArray(), db.sets.toArray(),
+  ])
+  const setsBy = Map.groupBy(sets, (s) => s.workoutExerciseId), exsBy = Map.groupBy(exs, (x) => x.workoutId)
+  const rows: unknown[][] = [['fecha', 'hora_inicio', 'hora_fin', 'entreno', 'ejercicio', 'superserie', 'serie', 'tipo', 'peso_kg', 'repeticiones', 'segundos', 'notas']]
+  for (const w of workouts.filter((x) => x.status === 'done')) {
+    const mine = (exsBy.get(w.id) ?? []).sort((a, b) => a.order - b.order)
+    const groups = [...new Set(mine.map((x) => x.superset).filter(Boolean))]
+    for (const x of mine) {
+      (setsBy.get(x.id) ?? []).sort((a, b) => a.order - b.order).forEach((s, i) => rows.push([
+        ...stamp(w.startedAt), stamp(w.endedAt)[1], w.name, catalog.get(x.exerciseId)?.name ?? x.exerciseId,
+        x.superset ? groups.indexOf(x.superset) + 1 : '', i + 1, SET_TYPES[s.type].name, s.kg ?? '', s.reps ?? '', s.sec ?? '', w.notes,
+      ]))
+    }
+  }
+  return '\uFEFF' + rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n'
+}

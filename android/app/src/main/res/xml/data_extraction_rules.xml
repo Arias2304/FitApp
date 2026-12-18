@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sin copia en la nube de Google. Pasar los datos por cable a un celular nuevo sí se permite. -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="root" path="." /></cloud-backup>
+</data-extraction-rules>
